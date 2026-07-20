@@ -3,7 +3,7 @@ import sys
 import asyncio
 import json
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Literal
 from datetime import datetime
 from collections import defaultdict
 
@@ -33,7 +33,8 @@ class LLMConfig(BaseModel):
 
 class SystemConfig(BaseModel):
     target_name: str
-    stock_code: str
+    target_type: Literal["financial_company", "financial_industry"] = "financial_company"
+    stock_code: str = ""
     output_dir: str = "outputs/demo"
     reference_doc_path: Optional[str] = "src/template/report_template.docx"
     outline_template_path: Optional[str] = "src/template/company_outline.md"
@@ -201,6 +202,7 @@ async def list_configs():
             configs.append({
                 "name": config_name,
                 "target_name": config_data.get("target_name", ""),
+                "target_type": config_data.get("target_type", "financial_company"),
                 "stock_code": config_data.get("stock_code", ""),
                 "modified_time": datetime.fromtimestamp(config_file.stat().st_mtime).isoformat()
             })
@@ -590,12 +592,17 @@ async def websocket_logs(websocket: WebSocket):
 
 async def run_report_generation(resume: bool = False):
     """Main report generation logic"""
+    logger = get_logger()
     try:
+        research_target = current_config.target_name
+        if current_config.target_type == "financial_company" and current_config.stock_code.strip():
+            research_target = f"{research_target} (ticker: {current_config.stock_code.strip()})"
+
         # Prepare config
         config_dict = {
             "output_dir": current_config.output_dir,
             "target_name": current_config.target_name,
-            "target_type": "financial_company",
+            "target_type": current_config.target_type,
             "stock_code": current_config.stock_code,
             "reference_doc_path": current_config.reference_doc_path,
             "outline_template_path": current_config.outline_template_path,
@@ -651,7 +658,7 @@ async def run_report_generation(resume: bool = False):
                 'agent_class': DataCollector,
                 'task_input': {
                     'input_data': {
-                        'task': f'Research target: {current_config.target_name} (ticker: {current_config.stock_code}), task: {task.content}'
+                        'task': f'Research target: {research_target}, task: {task.content}'
                     },
                     'echo': True,
                     'max_iterations': 5,
@@ -670,7 +677,7 @@ async def run_report_generation(resume: bool = False):
                 'agent_class': DataAnalyzer,
                 'task_input': {
                     'input_data': {
-                        'task': f'Research target: {current_config.target_name} (ticker: {current_config.stock_code})',
+                        'task': f'Research target: {research_target}',
                         'analysis_task': task.content
                     },
                     'echo': True,
@@ -691,8 +698,12 @@ async def run_report_generation(resume: bool = False):
             'agent_class': ReportGenerator,
             'task_input': {
                 'input_data': {
-                    'task': f'Research target: {current_config.target_name} (ticker: {current_config.stock_code})',
-                    'task_type': 'company',
+                    'task': f'Research target: {research_target}',
+                    'target_type': (
+                        'company'
+                        if current_config.target_type == 'financial_company'
+                        else 'industry'
+                    ),
                 },
                 'echo': True,
                 'max_iterations': 5,
@@ -835,6 +846,11 @@ async def run_report_generation(resume: bool = False):
     except Exception as e:
         logger.error(f"Execution error: {e}", exc_info=True)
         execution_state["is_running"] = False
+        execution_state["current_priority"] = None
+        for agent in execution_state["agents"]:
+            if agent.get("status") in {"pending", "running"}:
+                agent["status"] = "error"
+                agent["progress"] = str(e)
         await manager.broadcast({
             "type": "execution_error",
             "error": str(e),
@@ -867,4 +883,3 @@ if __name__ == "__main__":
         reload=True,
         log_level="info"
     )
-

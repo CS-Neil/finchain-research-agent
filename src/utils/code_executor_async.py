@@ -13,6 +13,12 @@ from contextlib import redirect_stdout, redirect_stderr
 from typing import Dict, Any, List, Tuple
 import pandas as pd
 
+from src.utils.matplotlib_font import (
+    configure_chinese_font,
+    install_seaborn_font_guard,
+    rewrite_chart_font_references,
+)
+
 _sandbox_logger = logging.getLogger(__name__ + ".sandbox")
 
 # Modules that LLM-generated code is NOT allowed to import.
@@ -34,7 +40,12 @@ class AsyncCodeExecutor:
         self.working_dir = working_dir
         self.exec_timeout = exec_timeout
         os.makedirs(self.working_dir, exist_ok=True)
+        matplotlib_cache_dir = os.path.join(self.working_dir, "matplotlib_cache")
+        os.makedirs(matplotlib_cache_dir, exist_ok=True)
+        os.environ.setdefault("MPLCONFIGDIR", matplotlib_cache_dir)
         self.session_id = str(uuid.uuid4())
+        self.chinese_font_name = "DejaVu Sans"
+        self.chinese_font_path = None
         self.globals: Dict[str, Any] = self.create_clean_globals()
 
     def create_clean_globals(self) -> Dict[str, Any]:
@@ -116,17 +127,10 @@ class AsyncCodeExecutor:
             import matplotlib.pyplot as plt
             import matplotlib
             import matplotlib.font_manager as fm
-            # font_path = os.path.join(os.path.dirname(__file__), 'fonts', 'kt_font.ttf')
-            
-            # if os.path.exists(font_path):
-            #     fm.fontManager.addfont(font_path)
-            #     font_prop = fm.FontProperties(fname=font_path)
-            #     custom_font_name = font_prop.get_name()
-            #     matplotlib.rcParams['font.family'] = custom_font_name
-            #     matplotlib.rcParams['font.sans-serif'] = [custom_font_name, 'SimHei', 'Arial Unicode MS']
-            # else:
-            matplotlib.rcParams['font.sans-serif'] = ['SimHei', 'sans-serif']
-            matplotlib.rcParams['axes.unicode_minus'] = False
+            self.chinese_font_name, self.chinese_font_path = configure_chinese_font(
+                matplotlib,
+                fm,
+            )
             context.update({
                 'pd': pd,
                 'pandas': pd,
@@ -134,6 +138,8 @@ class AsyncCodeExecutor:
                 'numpy': np,
                 'plt': plt,
                 'matplotlib': matplotlib,
+                'CHINESE_FONT_NAME': self.chinese_font_name,
+                'CHINESE_FONT_PATH': self.chinese_font_path,
             })
         except ImportError as e:
             print(f"Warning: Failed to pre-import data libraries: {e}")
@@ -331,7 +337,23 @@ class AsyncCodeExecutor:
         stdout_capture = io.StringIO()
         stderr_capture = io.StringIO()
         has_error = False
-        header = "import matplotlib.pyplot as plt; plt.rcParams['font.sans-serif'] = ['SimHei']; plt.rcParams['axes.unicode_minus'] = False"       
+        code = rewrite_chart_font_references(code, self.chinese_font_name)
+        try:
+            import seaborn as sns
+
+            install_seaborn_font_guard(
+                sns,
+                self.globals["matplotlib"],
+                self.chinese_font_name,
+            )
+        except (ImportError, KeyError):
+            pass
+        header = (
+            "import matplotlib.pyplot as plt; "
+            f"plt.rcParams['font.family'] = 'sans-serif'; "
+            f"plt.rcParams['font.sans-serif'] = [{self.chinese_font_name!r}]; "
+            "plt.rcParams['axes.unicode_minus'] = False"
+        )
         code = header + '\n' + code
         # Wrap exec so it can run inside a thread
         def sync_exec():
@@ -385,4 +407,3 @@ class AsyncCodeExecutor:
             'stderr': stderr,
             'error': has_error
         }
-

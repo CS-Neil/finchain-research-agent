@@ -30,6 +30,8 @@ FinSight: Towards Real-World Financial Deep Research
 
 </div>
 
+> **FinChain extension:** this workspace adds a point-in-time evidence store, schema-driven KPI extraction, weekly research diffs, an evidence-backed industry graph, and evaluation utilities. See [README_FINCHAIN.md](README_FINCHAIN.md). For a complete Chinese implementation guide covering the Web research-type workflow and all current enhancements, see [README_ENHANCEMENTS_ZH.md](README_ENHANCEMENTS_ZH.md).
+
 ## 🎥 Demo
 
 https://github.com/user-attachments/assets/41963369-3dd4-4dfd-ad95-ef95cd092ebb
@@ -977,6 +979,4 @@ If you find FinSight useful in your research, please cite our paper:
 - [AkShare](https://akshare.akfamily.xyz/) for financial data APIs
 - [eFinance](https://github.com/mpquant/efinance) for stock data
 - [Crawl4AI](https://github.com/unclecode/crawl4ai) for web crawling
-
-
 

@@ -14,7 +14,8 @@ import {
     Modal,
     List,
     Tag,
-    Popconfirm
+    Popconfirm,
+    Select
 } from 'antd'
 import {
     SaveOutlined,
@@ -30,8 +31,20 @@ import { useLanguage } from '../contexts/LanguageContext'
 const { Title, Text } = Typography
 const { Panel } = Collapse
 
+const RESEARCH_TYPE_DEFAULTS = {
+    financial_company: {
+        reference_doc_path: 'src/template/report_template.docx',
+        outline_template_path: 'src/template/company_outline.md',
+    },
+    financial_industry: {
+        reference_doc_path: 'src/template/report_template_yulan.docx',
+        outline_template_path: 'src/template/industry_outline_zh.md',
+    },
+}
+
 function ConfigPage() {
     const [form] = Form.useForm()
+    const targetType = Form.useWatch('target_type', form) || 'financial_company'
     const [loading, setLoading] = useState(false)
     const { t, language } = useLanguage()
 
@@ -68,6 +81,7 @@ function ConfigPage() {
 
                 // Set basic config
                 form.setFieldsValue({
+                    target_type: config.target_type || 'financial_company',
                     target_name: config.target_name,
                     stock_code: config.stock_code,
                     output_dir: config.output_dir,
@@ -148,11 +162,12 @@ function ConfigPage() {
             }))
 
             const configData = {
+                target_type: values.target_type || 'financial_company',
                 target_name: values.target_name,
-                stock_code: values.stock_code,
+                stock_code: values.stock_code?.trim() || '',
                 output_dir: values.output_dir || 'outputs/demo',
-                reference_doc_path: values.reference_doc_path || 'src/config/report_template.docx',
-                outline_template_path: values.outline_template_path || 'src/template/company_outline.md',
+                reference_doc_path: values.reference_doc_path || RESEARCH_TYPE_DEFAULTS[values.target_type].reference_doc_path,
+                outline_template_path: values.outline_template_path || RESEARCH_TYPE_DEFAULTS[values.target_type].outline_template_path,
                 llm_configs: llm_configs,
                 ds_model_name: values.ds_model_name,
                 vlm_model_name: values.vlm_model_name,
@@ -170,6 +185,27 @@ function ConfigPage() {
         } finally {
             setLoading(false)
         }
+    }
+
+    const handleTargetTypeChange = (nextType) => {
+        const currentValues = form.getFieldsValue([
+            'reference_doc_path',
+            'outline_template_path',
+        ])
+        const knownReferencePaths = Object.values(RESEARCH_TYPE_DEFAULTS).map(item => item.reference_doc_path)
+        const knownOutlinePaths = Object.values(RESEARCH_TYPE_DEFAULTS).map(item => item.outline_template_path)
+        const nextDefaults = RESEARCH_TYPE_DEFAULTS[nextType]
+        const updates = { target_type: nextType }
+
+        if (!currentValues.reference_doc_path || knownReferencePaths.includes(currentValues.reference_doc_path)) {
+            updates.reference_doc_path = nextDefaults.reference_doc_path
+        }
+        if (!currentValues.outline_template_path || knownOutlinePaths.includes(currentValues.outline_template_path)) {
+            updates.outline_template_path = nextDefaults.outline_template_path
+        }
+
+        form.setFieldsValue(updates)
+        form.validateFields(['target_name', 'stock_code']).catch(() => {})
     }
 
     const handleSaveConfig = async () => {
@@ -231,8 +267,9 @@ function ConfigPage() {
                     form={form}
                     layout="vertical"
                     initialValues={{
+                        target_type: 'financial_company',
                         output_dir: 'outputs/demo',
-                        reference_doc_path: 'src/config/report_template.docx',
+                        reference_doc_path: 'src/template/report_template.docx',
                         outline_template_path: 'src/template/company_outline.md',
                     }}
                 >
@@ -247,22 +284,57 @@ function ConfigPage() {
                         style={{ marginBottom: 16 }}
                     >
                         <Row gutter={16}>
-                            <Col span={12}>
+                            <Col xs={24} md={8}>
                                 <Form.Item
-                                    label={t('config.targetCompany')}
-                                    name="target_name"
-                                    rules={[{ required: true, message: t('config.targetCompanyRequired') }]}
+                                    label={t('config.targetType')}
+                                    name="target_type"
+                                    rules={[{ required: true, message: t('config.targetTypeRequired') }]}
                                 >
-                                    <Input placeholder={t('config.targetCompanyPlaceholder')} size="large" />
+                                    <Select
+                                        size="large"
+                                        onChange={handleTargetTypeChange}
+                                        options={[
+                                            { value: 'financial_company', label: t('config.targetTypes.company') },
+                                            { value: 'financial_industry', label: t('config.targetTypes.industry') },
+                                        ]}
+                                    />
                                 </Form.Item>
                             </Col>
-                            <Col span={12}>
+                            <Col xs={24} md={8}>
                                 <Form.Item
-                                    label={t('config.stockCode')}
-                                    name="stock_code"
-                                    rules={[{ required: true, message: t('config.stockCodeRequired') }]}
+                                    label={targetType === 'financial_industry' ? t('config.targetIndustry') : t('config.targetCompany')}
+                                    name="target_name"
+                                    rules={[{
+                                        required: true,
+                                        message: targetType === 'financial_industry'
+                                            ? t('config.targetIndustryRequired')
+                                            : t('config.targetCompanyRequired')
+                                    }]}
                                 >
-                                    <Input placeholder={t('config.stockCodePlaceholder')} size="large" />
+                                    <Input
+                                        placeholder={targetType === 'financial_industry'
+                                            ? t('config.targetIndustryPlaceholder')
+                                            : t('config.targetCompanyPlaceholder')}
+                                        size="large"
+                                    />
+                                </Form.Item>
+                            </Col>
+                            <Col xs={24} md={8}>
+                                <Form.Item
+                                    label={targetType === 'financial_industry'
+                                        ? t('config.stockCodeOptional')
+                                        : t('config.stockCode')}
+                                    name="stock_code"
+                                    rules={targetType === 'financial_company'
+                                        ? [{ required: true, message: t('config.stockCodeRequired') }]
+                                        : []}
+                                >
+                                    <Input
+                                        placeholder={targetType === 'financial_industry'
+                                            ? t('config.stockCodeOptionalPlaceholder')
+                                            : t('config.stockCodePlaceholder')}
+                                        size="large"
+                                    />
                                 </Form.Item>
                             </Col>
                         </Row>
@@ -280,7 +352,7 @@ function ConfigPage() {
                                     label={t('config.reportTemplatePath')}
                                     name="reference_doc_path"
                                 >
-                                    <Input placeholder="src/config/report_template.docx" />
+                                    <Input placeholder="src/template/report_template.docx" />
                                 </Form.Item>
                             </Col>
                             <Col span={12}>
@@ -449,8 +521,13 @@ function ConfigPage() {
                                 title={
                                     <Space>
                                         <Text strong>{config.name}</Text>
+                                        <Tag color="purple">
+                                            {config.target_type === 'financial_industry'
+                                                ? t('config.targetTypes.industry')
+                                                : t('config.targetTypes.company')}
+                                        </Tag>
                                         <Tag color="blue">{config.target_name}</Tag>
-                                        <Tag color="green">{config.stock_code}</Tag>
+                                        {config.stock_code && <Tag color="green">{config.stock_code}</Tag>}
                                     </Space>
                                 }
                                 description={

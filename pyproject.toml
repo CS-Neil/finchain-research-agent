@@ -59,10 +59,14 @@ web = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/RUC-NLPIR/FinSight"
-Repository = "https://github.com/RUC-NLPIR/FinSight"
-Documentation = "https://deepwiki.com/RUC-NLPIR/FinSight"
-"Bug Tracker" = "https://github.com/RUC-NLPIR/FinSight/issues"
+Homepage = "https://github.com/CS-Neil/finchain-research-agent"
+Repository = "https://github.com/CS-Neil/finchain-research-agent"
+Documentation = "https://github.com/CS-Neil/finchain-research-agent#readme"
+"Bug Tracker" = "https://github.com/CS-Neil/finchain-research-agent/issues"
+Upstream = "https://github.com/RUC-NLPIR/FinSight"
+
+[project.scripts]
+finchain = "src.finchain.cli:main"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

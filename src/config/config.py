@@ -5,7 +5,7 @@ import yaml
 from src.utils import AsyncLLM
 
 class Config:
-    def __init__(self, config_file_path=None, config_dict={}):
+    def __init__(self, config_file_path=None, config_dict=None):
         # load default config
         current_path = os.path.dirname(os.path.realpath(__file__))
         default_file_path = os.path.join(current_path, "default_config.yaml")
@@ -18,7 +18,12 @@ class Config:
             self.config.update(file_config)
         
         # load from dict
-        self.config.update(config_dict)
+        self.config.update(config_dict or {})
+
+        # Resolve environment variables only after all configuration layers
+        # have been merged. This lets explicit Web/API values override the
+        # ${...} placeholders in default_config.yaml.
+        self.config = self._replace_env_vars(self.config)
         
         self._set_dirs()
         self._set_llms()
@@ -44,28 +49,6 @@ class Config:
             )
             return loader
     
-        def replace_env_vars(obj):
-            """Recursively replace ${VAR_NAME} with environment variables"""
-            if isinstance(obj, dict):
-                return {key: replace_env_vars(value) for key, value in obj.items()}
-            elif isinstance(obj, list):
-                return [replace_env_vars(item) for item in obj]
-            elif isinstance(obj, str):
-                # Match ${VAR_NAME} pattern
-                pattern = r'\$\{([^}]+)\}'
-                matches = re.findall(pattern, obj)
-                if matches:
-                    result = obj
-                    for var_name in matches:
-                        env_value = os.getenv(var_name)
-                        if env_value is None:
-                            raise ValueError(f"Environment variable '{var_name}' is not set")
-                        result = result.replace(f"${{{var_name}}}", env_value)
-                    return result
-                return obj
-            else:
-                return obj
-    
         yaml_loader = build_yaml_loader()
         file_config = dict()
         if os.path.exists(config_file_path):
@@ -80,9 +63,24 @@ class Config:
         else:
             raise ValueError(f"Config file not found: {config_file_path}")
         
-        # Replace environment variables in the loaded config
-        file_config = replace_env_vars(file_config)
         return file_config
+
+    @classmethod
+    def _replace_env_vars(cls, obj):
+        """Recursively replace ${VAR_NAME} after configuration merging."""
+        if isinstance(obj, dict):
+            return {key: cls._replace_env_vars(value) for key, value in obj.items()}
+        if isinstance(obj, list):
+            return [cls._replace_env_vars(item) for item in obj]
+        if isinstance(obj, str):
+            result = obj
+            for var_name in re.findall(r'\$\{([^}]+)\}', obj):
+                env_value = os.getenv(var_name)
+                if env_value is None:
+                    raise ValueError(f"Environment variable '{var_name}' is not set")
+                result = result.replace(f"${{{var_name}}}", env_value)
+            return result
+        return obj
     
     
     

@@ -37,6 +37,10 @@ class Memory:
         self.data2embedding = {} # name+description -> embedding
         self.generated_analysis_tasks = []
         self.generated_collect_tasks = []
+
+        # Optional FinChain point-in-time evidence persistence. Disabled by
+        # default so the upstream FinSight behavior remains unchanged.
+        self.finchain_workspace = None
         
         # Agent cache
         self._agents: Dict[str, BaseAgent] = {}  # agent_id -> agent instance
@@ -44,9 +48,15 @@ class Memory:
         
         # Logger
         self.logger = get_logger()
+        self._initialize_finchain()
 
         target_type = config.config.get('target_type', 'general')
-        report_type = 'financial' if 'financial' in target_type else 'general'
+        if target_type in {'financial_industry', 'industry'}:
+            report_type = 'financial_industry'
+        elif 'financial' in target_type:
+            report_type = 'financial'
+        else:
+            report_type = 'general'
         self.prompt_loader = get_prompt_loader('memory', report_type=report_type)
 
     
@@ -289,8 +299,49 @@ class Memory:
             return False
         
         
+    def _initialize_finchain(self):
+        finchain_config = self.config.config.get('finchain', {}) or {}
+        if not finchain_config.get('enabled', False):
+            return
+        try:
+            from pathlib import Path
+            from src.finchain.extractor import MetricSchema
+            from src.finchain.workflow import FinChainWorkspace
+
+            configured_path = finchain_config.get('db_path')
+            if configured_path:
+                db_path = Path(configured_path)
+                if not db_path.is_absolute():
+                    db_path = Path(self.config.working_dir) / db_path
+            else:
+                db_path = Path(self.config.working_dir) / 'finchain.db'
+
+            schema = None
+            schema_path = finchain_config.get('metric_schema')
+            if schema_path:
+                schema = MetricSchema.from_yaml(schema_path)
+            self.finchain_workspace = FinChainWorkspace(db_path, schema=schema)
+            self.logger.info(f"FinChain evidence persistence enabled: db={db_path}")
+        except Exception as exc:
+            self.finchain_workspace = None
+            self.logger.error(f"Failed to initialize FinChain persistence: {exc}", exc_info=True)
+
     def add_data(self, data: Any):
         self.data.append(data)
+        if self.finchain_workspace is not None:
+            try:
+                finchain_config = self.config.config.get('finchain', {}) or {}
+                evidence_entity = finchain_config.get('entity') or self.config.config.get('target_name', '')
+                metric_entity = finchain_config.get('metric_entity')
+                evidence = self.finchain_workspace.adapter.from_item(data, entity=evidence_entity)
+                if evidence is not None:
+                    self.finchain_workspace.ingest_evidence(
+                        evidence,
+                        extract_metrics=finchain_config.get('extract_metrics', True),
+                        entity=metric_entity,
+                    )
+            except Exception as exc:
+                self.logger.warning(f"FinChain ingestion skipped for {type(data).__name__}: {exc}")
         return True
 
     def add_dependency(self, child_id: str, parent_id: str):

@@ -18,6 +18,17 @@ use_report_outline_cache: True
 use_full_report_cache: True
 use_post_process_cache: True
 
+# Optional point-in-time evidence persistence added by the FinChain extension.
+# When enabled, every FinSight ToolResult is copied into a traceable SQLite
+# evidence store without changing the original Memory behavior.
+finchain:
+  enabled: False
+  db_path: "finchain.db"  # relative paths are resolved under working_dir
+  metric_schema: null
+  entity: null
+  metric_entity: null  # null lets the metric schema detect a company from text
+  extract_metrics: True
+
 llm_config_list:
   - model_name: "${DS_MODEL_NAME}"
     api_key: "${DS_API_KEY}"

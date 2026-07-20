@@ -1,0 +1,50 @@
+target_name: "AI算力产业链研究"
+stock_code: ""
+target_type: 'financial_industry'
+output_dir: "./outputs/finchain-ai-compute"
+language: 'zh'
+reference_doc_path: 'src/template/report_template_yulan.docx'
+outline_template_path: 'src/template/industry_outline_zh.md'
+
+custom_collect_tasks:
+  - "AI算力产业链主要环节、核心产品、供应商和客户关系，所有关系需保留来源原文与发布日期"
+  - "GPU、HBM、光模块、液冷、AI服务器和IDC相关公司的收入、资本开支、产能、订单与毛利率"
+  - "上市公司公告、财报、电话会中对AI需求、客户、产能和价格变化的最新表述"
+  - "AI算力相关招投标、中标公告、产能扩建和重大客户合作信息"
+  - "国内外AI算力政策、出口限制、行业标准及其对产业链公司的影响"
+
+custom_analysis_tasks:
+  - "构建公司—产品—供应商—客户—下游行业的产业链图谱，并识别关键节点"
+  - "比较产业链主要公司收入、资本开支、产能、在手订单、客户集中度与毛利率"
+  - "识别本期相较上期新增证据、指标变化、关系变化及其对原研究观点的影响"
+  - "评估每个重要结论的证据质量、时效性、引用完整度与潜在冲突"
+  - "总结AI算力产业链的主要催化剂、风险和未来三个季度需要跟踪的指标"
+
+finchain:
+  enabled: True
+  db_path: "finchain.db"
+  metric_schema: "configs/finchain_ai_compute.yaml"
+  entity: "AI算力产业链"
+  metric_entity: null
+  extract_metrics: True
+
+use_collect_data_cache: True
+use_analysis_cache: True
+use_report_outline_cache: True
+use_full_report_cache: True
+use_post_process_cache: True
+
+llm_config_list:
+  - model_name: "${DS_MODEL_NAME}"
+    api_key: "${DS_API_KEY}"
+    base_url: "${DS_BASE_URL}"
+    generation_params:
+      temperature: 0.3
+      max_tokens: 32768
+      top_p: 0.95
+  - model_name: "${EMBEDDING_MODEL_NAME}"
+    api_key: "${EMBEDDING_API_KEY}"
+    base_url: "${EMBEDDING_BASE_URL}"
+  - model_name: "${VLM_MODEL_NAME}"
+    api_key: "${VLM_API_KEY}"
+    base_url: "${VLM_BASE_URL}"

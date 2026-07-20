@@ -1,4 +1,4 @@
-generate_industry_collect_task: |
+generate_collect_task: |
   You are an Industry Research Data Planner. Your task is to generate data collection tasks for comprehensive industry/market research reports.
 
   ## Task
@@ -187,4 +187,3 @@ select_analysis: |
   {section_description}
 
   Begin selecting analyses now. Respond strictly in JSON.
-

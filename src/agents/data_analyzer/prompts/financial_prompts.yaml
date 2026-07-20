@@ -298,7 +298,7 @@ draw_chart: |
   1. **Image Size Requirements:** Recommended size is 5 inches * 3 inches, DPI 500, while balancing aesthetics. The image must be saved in PNG format.
   2. **Color Scheme Requirements:** Use the provided color palette for elements (axis colors do not need to change). Please ensure the overall color scheme is unified.
   3. **Layout Requirements:** Ensure the legend is inside the chart. Do not include a chart title or borders. Ensure there is no excess whitespace around the image. Use `plt.tight_layout()` to adjust the chart layout.
-  4. **Font Requirements:** **The font in the image needs to be Chinese.** Font sizes must be unified. Use the `SimHei` font with a font size of 10-15.
+  4. **Font Requirements:** **The font in the image needs to support Chinese.** Font sizes must be unified. Use the preconfigured `CHINESE_FONT_NAME` variable with a font size of 10-15. Never hard-code `SimHei`, `KaiTi`, or another platform-specific font name.
   5. **Data Processing Requirements:** Data in the image needs to be displayed aesthetically without overlapping. Adjust data label positions if necessary. For date and time data, ensure the format is correct and contains no redundant information.
   6. **Data Label Requirements:** Data labels must be in Chinese and match the data type (e.g., use integers to represent years). If label fonts are too long, rotate them to ensure aesthetics.
   7. **Image Saving Requirements:** Save to the `session_output_dir` path, set DPI to 500, and ensure no white borders before saving. When saving, use double quotes for strings.
@@ -314,7 +314,7 @@ draw_chart: |
   ```python
   import seaborn as sns
   sns.set_style({{
-      'font.family': 'SimHei',  # Directly specify Chinese font
+      'font.family': CHINESE_FONT_NAME,  # Portable Chinese font selected by the runtime
       'axes.unicode_minus': False  # Fix minus sign display
   }})
   # Color Palette
@@ -427,4 +427,3 @@ vlm_critique: |
 
   Current task: {task}  
   Section focus: {content}  
-

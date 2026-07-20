@@ -73,12 +73,23 @@ export const translations = {
             loadConfig: '加载配置',
             saveConfig: '保存配置',
             basicConfig: '基础配置',
+            targetType: '研究类型',
+            targetTypeRequired: '请选择研究类型',
+            targetTypes: {
+                company: '公司研究',
+                industry: '行业研究'
+            },
             targetCompany: '目标公司名称',
             targetCompanyPlaceholder: '例如：浪潮信息',
             targetCompanyRequired: '请输入目标公司名称',
+            targetIndustry: '目标行业/研究主题',
+            targetIndustryPlaceholder: '例如：AI算力产业链',
+            targetIndustryRequired: '请输入目标行业或研究主题',
             stockCode: '股票代码',
             stockCodePlaceholder: '例如：000977',
             stockCodeRequired: '请输入股票代码',
+            stockCodeOptional: '股票代码（可选）',
+            stockCodeOptionalPlaceholder: '行业研究可留空',
             outputDir: '输出目录',
             reportTemplatePath: '报告模板路径',
             outlineTemplatePath: '大纲模板路径',
@@ -335,12 +346,23 @@ export const translations = {
             loadConfig: 'Load Config',
             saveConfig: 'Save Config',
             basicConfig: 'Basic Configuration',
+            targetType: 'Research Type',
+            targetTypeRequired: 'Please select a research type',
+            targetTypes: {
+                company: 'Company Research',
+                industry: 'Industry Research'
+            },
             targetCompany: 'Target Company Name',
             targetCompanyPlaceholder: 'e.g., Apple Inc.',
             targetCompanyRequired: 'Please enter target company name',
+            targetIndustry: 'Target Industry / Topic',
+            targetIndustryPlaceholder: 'e.g., AI Computing Supply Chain',
+            targetIndustryRequired: 'Please enter an industry or research topic',
             stockCode: 'Stock Code',
             stockCodePlaceholder: 'e.g., AAPL',
             stockCodeRequired: 'Please enter stock code',
+            stockCodeOptional: 'Stock Code (Optional)',
+            stockCodeOptionalPlaceholder: 'Optional for industry research',
             outputDir: 'Output Directory',
             reportTemplatePath: 'Report Template Path',
             outlineTemplatePath: 'Outline Template Path',
@@ -523,4 +545,3 @@ export const translations = {
         }
     }
 }
-

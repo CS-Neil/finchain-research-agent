@@ -385,7 +385,7 @@ draw_chart: |
   1. Recommended canvas: 5in × 3in, DPI 500, PNG format.
   2. Use the provided palette for chart elements (axis colors can stay default) to maintain a coherent style.
   3. Keep legends inside the plot area, omit chart titles and outer borders, and eliminate extra whitespace via `plt.tight_layout()`.
-  4. Use the `KaiTi` font for all Chinese labels with consistent sizing between 10 and 15 pt.
+  4. Use the preconfigured `CHINESE_FONT_NAME` variable for all Chinese labels with consistent sizing between 10 and 15 pt. Never hard-code a platform-specific font name.
   5. Tidy the data presentation to avoid overlapping marks; reformat dates or large numbers (e.g., convert to 10K/100M units with two decimals) as needed.
   6. Ensure labels remain readable—rotate text if necessary—and keep them in Chinese.
   7. Save to `session_output_dir` with DPI 500, no white margins, and double quotes in path strings.
@@ -398,7 +398,7 @@ draw_chart: |
   ```python
   import seaborn as sns
   sns.set_style({{
-      'font.family': 'KaiTi',
+      'font.family': CHINESE_FONT_NAME,
       'axes.unicode_minus': False
   }})
   custom_palette = [

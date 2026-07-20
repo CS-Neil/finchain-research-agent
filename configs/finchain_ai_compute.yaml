@@ -1,0 +1,53 @@
+default_period: unknown
+
+entity_aliases:
+  英伟达: [NVIDIA, Nvidia, NVDA]
+  AMD: [Advanced Micro Devices]
+  中际旭创: [Zhongji Innolight]
+  新易盛: [Eoptolink]
+
+metrics:
+  - name: revenue
+    aliases: [营业收入, 营收, revenue]
+    allowed_units: [亿元, 万元, 亿美元, 百万美元, 万美元, 元]
+    description: 公司或业务线收入
+
+  - name: ai_revenue_share
+    aliases: [AI相关收入占比, AI收入占比, AI revenue share]
+    allowed_units: ['%']
+    description: AI相关业务收入占总收入的比例
+
+  - name: capex
+    aliases: [资本开支, 资本性支出, CAPEX, capital expenditure]
+    allowed_units: [亿元, 万元, 亿美元, 百万美元, 万美元, 元]
+    description: 资本开支
+
+  - name: backlog
+    aliases: [在手订单, 订单储备, backlog]
+    allowed_units: [亿元, 万元, 亿美元, 百万美元, 万美元, 元, 台, 套, 张]
+    description: 在手订单或订单储备
+
+  - name: capacity
+    aliases: [产能, capacity]
+    allowed_units: [台, 套, 张, 个, MW, GW]
+    description: 产品或基础设施产能
+
+  - name: utilization
+    aliases: [产能利用率, 利用率, utilization]
+    allowed_units: ['%']
+    description: 产能利用率
+
+  - name: customer_concentration
+    aliases: [客户集中度, 前五大客户占比, customer concentration]
+    allowed_units: ['%']
+    description: 客户集中度
+
+  - name: gross_margin
+    aliases: [毛利率, gross margin]
+    allowed_units: ['%']
+    description: 毛利率
+
+  - name: product_price
+    aliases: [产品价格, 平均售价, ASP, average selling price]
+    allowed_units: [元, 万元, 万美元, 美元]
+    description: 产品价格或平均售价
